@@ -4,7 +4,7 @@ from contextlib import redirect_stdout
 import matplotlib.pyplot as plt
 import streamlit as st
 
-st.set_page_config(page_title="TP Classification", layout="wide")
+st.set_page_config(page_title="TP Classification", page_icon="🩺", layout="centered")
 
 PRE = """
 from sklearn.datasets import load_breast_cancer
@@ -138,14 +138,48 @@ def base():
     return ns
 
 
-st.sidebar.title("TP Classification")
-choix = st.sidebar.radio("Choisir une étape", list(ETAPES))
+CSS = """
+<style>
+.block-container {padding-top: 2.5rem; padding-bottom: 4rem; max-width: 880px;}
+h1, h2, h3 {letter-spacing: -0.01em;}
+.hero {padding: 1.6rem 1.8rem; border-radius: 16px; margin-bottom: 2rem;
+       background: linear-gradient(135deg, #e8f1fb 0%, #f4effb 100%); border: 1px solid #e3e8f0;}
+.hero h1 {margin: 0 0 .3rem 0; font-size: 2rem; color: #1f2d3d;}
+.hero p {margin: 0; color: #55657a; font-size: 1rem;}
+.badge {display: inline-block; padding: .2rem .7rem; border-radius: 999px; background: #1f77b4;
+        color: white; font-size: .8rem; font-weight: 600; margin-bottom: .6rem;}
+.section {margin: 2rem 0 .6rem 0; font-size: .85rem; font-weight: 700; letter-spacing: .08em;
+          text-transform: uppercase; color: #7a8aa0;}
+.note {padding: 1.1rem 1.3rem; border-radius: 12px; background: #f1f8f4; border-left: 5px solid #2e9e63;
+       color: #1d3b2b; line-height: 1.6; margin-top: .4rem;}
+section[data-testid="stSidebar"] {background: #f7f9fc;}
+div[data-testid="stCodeBlock"] {border-radius: 12px;}
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+noms = list(ETAPES)
+if "etape" not in st.session_state:
+    st.session_state.etape = noms[0]
+
+st.sidebar.markdown("### 🩺 TP Classification")
+st.sidebar.radio("Choisir une étape", noms, key="etape")
+st.sidebar.divider()
 st.sidebar.caption("Classe positive (1) = tumeur maligne")
 st.sidebar.caption("UASZ · Master 2 Génie logiciel")
 
-st.caption("Breast Cancer Wisconsin : prédire si une tumeur est bénigne ou maligne.")
-st.header(choix)
+choix = st.session_state.etape
+idx = noms.index(choix)
 code, texte = ETAPES[choix]
+
+st.markdown(
+    f'<div class="hero"><span class="badge">Étape {idx + 1} sur {len(noms)}</span>'
+    f'<h1>{choix.split(" : ", 1)[1]}</h1>'
+    '<p>Breast Cancer Wisconsin : prédire si une tumeur est bénigne ou maligne.</p></div>',
+    unsafe_allow_html=True)
+st.progress((idx + 1) / len(noms))
+
+st.markdown('<div class="section">Code</div>', unsafe_allow_html=True)
 st.code(code, language="python")
 
 ns = dict(base())
@@ -153,8 +187,19 @@ plt.close("all")
 buf = io.StringIO()
 with redirect_stdout(buf):
     exec(code, ns)
-st.subheader("Résultat")
-st.text(buf.getvalue())
+
+st.markdown('<div class="section">Résultat</div>', unsafe_allow_html=True)
+st.code(buf.getvalue(), language="text")
 if plt.get_fignums():
     st.pyplot(plt.gcf())
-st.info(texte)
+
+st.markdown('<div class="section">Explication</div>', unsafe_allow_html=True)
+st.markdown(f'<div class="note">{texte}</div>', unsafe_allow_html=True)
+
+st.write("")
+st.write("")
+c1, c2, c3 = st.columns([1, 2, 1])
+if idx > 0:
+    c1.button("← Précédent", on_click=lambda: st.session_state.update(etape=noms[idx - 1]))
+if idx < len(noms) - 1:
+    c3.button("Suivant →", on_click=lambda: st.session_state.update(etape=noms[idx + 1]))
